@@ -1,0 +1,7 @@
+numpy
+numba
+pandas
+matplotlib
+scipy
+pytest
+streamlit

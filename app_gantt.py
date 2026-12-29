@@ -1,4 +1,5 @@
 """Diagramme de Gantt partagé."""
+import colorsys
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -6,7 +7,7 @@ import numpy as np
 def gantt(inst, seq):
     fig, ax = plt.subplots(figsize=(10, 1 + 0.4 * inst.m))
     end = np.zeros(inst.m)
-    colors = plt.cm.tab20.colors
+    colors = [colorsys.hls_to_rgb((j * 47 % 360) / 360, 0.76, 0.34) for j in range(20)]
     for job in seq:
         t = 0
         for i in range(inst.m):

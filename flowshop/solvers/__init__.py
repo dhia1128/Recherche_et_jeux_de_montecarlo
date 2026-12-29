@@ -14,4 +14,7 @@ SOLVERS = {
     "nmcs2": partial(NMCS, level=2),
     "nrpa": NRPA,
     "gnrpa": partial(NRPA, beta=1.0),
+    # niveau 3 : 46**3 = 97 336 évaluations, adapté à un budget de 100 000
+    "nrpa_l3": partial(NRPA, level=3, iterations=46),
+    "gnrpa_l3": partial(NRPA, level=3, iterations=46, beta=1.0),
 }

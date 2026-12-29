@@ -10,28 +10,46 @@ from flowshop import SOLVERS, TAILLARD, taillard
 
 
 st.set_page_config(page_title="Flow Shop MCS", layout="wide")
+st.markdown("""<style>
+.block-container{max-width:1180px;padding-top:4.5rem}
+h1{font-size:1.7rem!important}
+h2{font-size:1.25rem!important}
+h3{font-size:1.05rem!important}
+[data-testid="stMetricValue"]{font-size:1.5rem;font-variant-numeric:tabular-nums}
+</style>""", unsafe_allow_html=True)
+
+NOMS = {"random": "Aléatoire", "neh": "NEH", "sa": "Recuit simulé", "ig": "Iterated Greedy",
+        "uct": "UCT", "nmcs1": "NMCS niveau 1", "nmcs2": "NMCS niveau 2", "nrpa": "NRPA",
+        "gnrpa": "GNRPA", "nrpa_l3": "NRPA niveau 3", "gnrpa_l3": "GNRPA niveau 3"}
+OBJECTIFS = {"makespan": "Makespan", "tardiness": "Retard total"}
+
+
+def nom(label):
+    return NOMS.get(label, label)
 
 
 SIM_HTML = """
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#fff;color:#1d2330}
-button,select{font-size:14px;padding:6px 12px;border:1px solid #c5cad3;border-radius:6px;background:#f5f6f8;cursor:pointer}
+button,select{font-size:14px;padding:6px 12px;border:1px solid #c5cad3;border-radius:2px;background:#f5f6f8;cursor:pointer}
+input{accent-color:#1f4e79}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #time{flex:1;min-width:160px}
-.kpi{margin:10px 0;font-size:15px}
-.chip{display:inline-block;min-width:34px;text-align:center;padding:3px 6px;margin:2px;border-radius:5px;font-size:12px;font-weight:600}
+.kpi{margin:12px 0;padding:8px 0;border-block:1px solid #d5d9dd;font-size:15px;font-variant-numeric:tabular-nums}
+.sep{display:inline-block;width:28px}
+.chip{display:inline-block;min-width:34px;text-align:center;padding:3px 6px;margin:2px;border-radius:2px;font-size:12px;font-weight:600}
 .row{display:grid;grid-template-columns:44px 1fr 170px;gap:8px;align-items:center;margin:5px 0}
-.queue{min-height:26px;text-align:right;background:#f5f6f8;border-radius:6px;padding:2px}
-.machine{border:2px solid #c5cad3;border-radius:8px;padding:5px;height:44px;font-size:12px}
-.prog{height:7px;background:#e4e7ec;border-radius:4px;margin-top:5px;overflow:hidden}
+.queue{min-height:26px;text-align:right;background:#f5f6f8;border-radius:2px;padding:2px}
+.machine{border:2px solid #c5cad3;border-radius:2px;padding:5px;height:44px;font-size:12px}
+.prog{height:7px;background:#e4e7ec;border-radius:2px;margin-top:5px;overflow:hidden}
 .prog div{height:100%}
 #gantt{position:relative;border:1px solid #c5cad3;margin-left:44px}
 .op{position:absolute;height:18px;font-size:10px;text-align:center;line-height:18px;overflow:hidden}
 #cursor{position:absolute;top:0;bottom:0;width:2px;background:#d11}
 </style>
 <div class="bar">
- <button id="play">▶ Lecture</button><button id="prev">◀ −1</button><button id="next">+1 ▶</button>
- <button id="reset">⟲ Début</button>
+ <button id="play">Lecture</button><button id="prev">−1</button><button id="next">+1</button>
+ <button id="reset">Début</button>
  <select id="speed"><option value="2">Lent</option><option value="10" selected>Normal</option>
  <option value="40">Rapide</option><option value="150">Très rapide</option></select>
  <input id="time" type="range" min="0" step="1" value="0">
@@ -47,7 +65,7 @@ button,select{font-size:14px;padding:6px 12px;border:1px solid #c5cad3;border-ra
 const D = __DATA__;
 const $ = id => document.getElementById(id);
 const M = D.ops[0].length, T = Math.max(...D.ops.map(o => o[M-1][1]));
-const color = j => `hsl(${(j*47)%360} 70% 72%)`;
+const color = j => `hsl(${(j*47)%360} 34% 76%)`;
 const chip = (k, extra="") => `<span class="chip" style="background:${color(D.seq[k])};${extra}">J${D.seq[k]+1}</span>`;
 let t = 0, playing = false, last = null;
 $("time").max = T;
@@ -69,11 +87,11 @@ function draw(){
     if(cur >= 0){
       busy++;
       const [a,b] = D.ops[cur][i];
-      box = `<div class="machine" style="border-color:#2a9d55">⚙️ ${chip(cur)} reste ${Math.ceil(b-t)} / ${b-a}
+      box = `<div class="machine" style="border-color:#1f4e79">${chip(cur)} reste ${Math.ceil(b-t)} / ${b-a}
         <div class="prog"><div style="width:${100*(t-a)/(b-a)}%;background:${color(D.seq[cur])}"></div></div></div>`;
     } else {
       const finished = D.ops[n-1][i][1] <= t;
-      box = `<div class="machine" style="background:${finished?"#eef8f0":"#fdecec"}">${finished?"✅ terminée":"⏸️ en attente d'un job"}</div>`;
+      box = `<div class="machine" style="background:${finished?"#eef1f3":"#f6f1e6"}">${finished?"terminée":"en attente d'un job"}</div>`;
     }
     html += `<div class="row"><b>M${i+1}</b><div class="queue">${more}${shown}</div>${box}</div>`;
   }
@@ -87,8 +105,7 @@ function draw(){
   }
   $("order").innerHTML = order;
   $("done").innerHTML = done || "aucun pour l'instant";
-  $("kpi").innerHTML = `⏱️ Temps <b>${now}</b> / ${T} &nbsp; | &nbsp; Machines actives <b>${busy}</b> / ${M}
-    &nbsp; | &nbsp; Utilisation <b>${t>0 ? Math.round(100*work/(M*t)) : 0} %</b> &nbsp; | &nbsp; Retard cumulé <b>${late}</b>`;
+  $("kpi").innerHTML = `Temps <b>${now}</b> / ${T} <span class="sep"></span> Machines actives <b>${busy}</b> / ${M} <span class="sep"></span> Utilisation <b>${t>0 ? Math.round(100*work/(M*t)) : 0} %</b> <span class="sep"></span> Retard cumulé <b>${late}</b>`;
   $("cursor").style.left = `${100*t/T}%`;
   $("time").value = now;
 }
@@ -103,7 +120,7 @@ for(let i=0;i<M;i++) g += `<b style="position:absolute;left:-34px;top:${i*20+2}p
 $("gantt").innerHTML = g + '<div id="cursor"></div>';
 $("gantt").style.height = `${M*20}px`;
 
-function pause(){ playing = false; $("play").textContent = "▶ Lecture"; }
+function pause(){ playing = false; $("play").textContent = "Lecture"; }
 function set(v){ t = Math.max(0, Math.min(T, v)); draw(); }
 function frame(ts){
   if(!playing) return;
@@ -114,7 +131,7 @@ function frame(ts){
 $("play").onclick = () => {
   if(playing) return pause();
   if(t >= T) t = 0;
-  playing = true; last = null; $("play").textContent = "⏸ Pause"; requestAnimationFrame(frame);
+  playing = true; last = null; $("play").textContent = "Pause"; requestAnimationFrame(frame);
 };
 $("prev").onclick = () => { pause(); set(Math.ceil(t)-1); };
 $("next").onclick = () => { pause(); set(Math.floor(t)+1); };
@@ -150,7 +167,7 @@ def page_simulation():
     orders = {}
     if last and last[0].name == name:
         for label, r in last[2].items():
-            orders[f"Solution {label} ({last[1]} = {r.value})"] = r.sequence
+            orders[f"{nom(label)} : {OBJECTIFS[last[1]].lower()} {r.value}"] = r.sequence
     orders["Heuristique NEH"] = SOLVERS["neh"](inst, budget=1).solve().sequence
     orders["Ordre naïf (1, 2, 3, …)"] = list(range(inst.n))
     orders["Mon propre ordre"] = None
@@ -170,9 +187,9 @@ def page_simulation():
     ops = schedule(inst.p, seq)
     ends = [row[-1][1] for row in ops]
     a, b, c = st.columns(3)
-    a.metric("Makespan", ends[-1])
-    b.metric("Tardiness totale", int(sum(max(0, e - inst.due[j]) for j, e in zip(seq, ends))))
-    c.metric("Meilleur makespan connu", inst.best_known)
+    a.metric("Makespan", ends[-1], border=True)
+    b.metric("Retard total", int(sum(max(0, e - inst.due[j]) for j, e in zip(seq, ends))), border=True)
+    c.metric("Meilleur makespan connu", inst.best_known, border=True)
 
     data = {"seq": [int(j) for j in seq], "ops": ops, "due": [int(d) for d in inst.due]}
     html = SIM_HTML.replace("__DATA__", json.dumps(data))
@@ -190,12 +207,15 @@ def page_simulation():
 
 
 def page_resultats():
-    st.title("Flow Shop et Monte Carlo Search")
+    st.title("Comparaison des algorithmes")
+    st.caption("Flow shop de permutation, instances de Taillard")
 
     with st.sidebar:
+        st.subheader("Problème")
         name = st.selectbox("Instance", list(TAILLARD))
-        objective = st.radio("Objectif", ["makespan", "tardiness"])
-        chosen = st.multiselect("Algorithmes", list(SOLVERS), ["neh", "uct", "nrpa", "gnrpa"])
+        objective = st.radio("Objectif", list(OBJECTIFS), format_func=OBJECTIFS.get, horizontal=True)
+        st.subheader("Recherche")
+        chosen = st.multiselect("Algorithmes", list(SOLVERS), ["neh", "uct", "nrpa", "gnrpa"], format_func=nom)
         budget = st.number_input("Budget (évaluations)", 100, 1_000_000, 10_000, 1000)
         seed = st.number_input("Graine", 0, 10_000, 0)
         with st.expander("Paramètres"):
@@ -205,29 +225,32 @@ def page_resultats():
             alpha = st.slider("NRPA/GNRPA : alpha", 0.1, 2.0, 1.0, 0.1)
             coding = st.selectbox("NRPA/GNRPA : codage", ["successor", "position"])
             beta = st.slider("GNRPA : beta", 0.0, 5.0, 1.0, 0.1)
-        run = st.button("Lancer", type="primary", disabled=not chosen)
+        run = st.button("Lancer la comparaison", type="primary", disabled=not chosen)
 
     if run:
         inst = taillard(name)
         params = {"uct": dict(c=c)}
         params["nrpa"] = dict(level=level, iterations=iterations, alpha=alpha, coding=coding)
         params["gnrpa"] = dict(params["nrpa"], beta=beta)
+        # les variantes _l3 gardent leur niveau et leur nombre d'itérations
+        params["nrpa_l3"] = dict(alpha=alpha, coding=coding)
+        params["gnrpa_l3"] = dict(params["nrpa_l3"], beta=beta)
         results = {}
         bar = st.progress(0.0, "Calcul en cours")
         for k, label in enumerate(chosen):
             solver = SOLVERS[label](inst, budget=int(budget), seed=int(seed),
                                     objective=objective, **params.get(label, {}))
             results[label] = solver.solve()
-            bar.progress((k + 1) / len(chosen), f"{label} terminé")
+            bar.progress((k + 1) / len(chosen), f"{nom(label)} terminé")
         bar.empty()
         st.session_state["last"] = (inst, objective, results)
 
     if "last" not in st.session_state:
-        st.info("Choisissez les réglages à gauche, puis cliquez sur « Lancer ».")
+        st.info("Choisissez une instance et des algorithmes, puis lancez la comparaison.")
         st.stop()
 
     inst, objective, results = st.session_state["last"]
-    st.subheader(f"{inst.name} : {inst.n} jobs, {inst.m} machines, objectif {objective}")
+    st.subheader(f"{inst.name} : {inst.n} jobs, {inst.m} machines, {OBJECTIFS[objective].lower()}")
 
     rows = []
     for label, r in results.items():
@@ -237,36 +260,56 @@ def page_resultats():
         row.update({"évaluations": r.evaluations, "temps (s)": round(r.time, 2)})
         rows.append(row)
     table = pd.DataFrame(rows).sort_values("valeur")
-    st.dataframe(table, hide_index=True)
-    st.caption("Le temps du premier lancement peut inclure la compilation Numba.")
 
-    st.subheader("Convergence")
-    fig, ax = plt.subplots(figsize=(10, 4))
-    for label, r in results.items():
-        x, y = zip(*r.history)
-        ax.step([*x, r.evaluations], [*y, y[-1]], where="post", marker=".", label=label)
-    ax.set_xscale("log")
-    ax.set_xlabel("évaluations")
-    ax.set_ylabel("meilleure valeur")
-    ax.legend()
-    st.pyplot(fig)
+    best = table.iloc[0]
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Meilleure valeur", int(best["valeur"]), border=True)
+    k2.metric("Obtenue par", nom(best["algorithme"]), border=True)
+    if objective == "makespan":
+        k3.metric("Meilleur connu", inst.best_known, border=True)
 
-    st.subheader("Diagramme de Gantt")
-    label = st.selectbox("Solution à afficher", table["algorithme"])
-    st.pyplot(gantt(inst, results[label].sequence))
-    st.write("Séquence :", " → ".join(str(j + 1) for j in results[label].sequence))
+    tab_table, tab_conv, tab_gantt = st.tabs(["Résultats", "Convergence", "Planning"])
+    with tab_table:
+        st.dataframe(
+            table.assign(algorithme=table["algorithme"].map(nom)),
+            hide_index=True,
+            column_config={
+                "algorithme": "Algorithme",
+                "valeur": OBJECTIFS[objective],
+                "RPD (%)": st.column_config.NumberColumn("Écart au meilleur (%)", format="%.2f"),
+                "évaluations": st.column_config.NumberColumn("Évaluations", format="%d"),
+                "temps (s)": st.column_config.NumberColumn("Temps (s)", format="%.2f"),
+            },
+        )
+        st.caption("Le temps du premier lancement peut inclure la compilation Numba.")
+    with tab_conv:
+        fig, ax = plt.subplots(figsize=(10, 4))
+        for label, r in results.items():
+            x, y = zip(*r.history)
+            ax.step([*x, r.evaluations], [*y, y[-1]], where="post", label=nom(label))
+        ax.set_xscale("log")
+        ax.set_xlabel("évaluations")
+        ax.set_ylabel("meilleure valeur")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", color="#e3e6e9")
+        ax.legend(frameon=False)
+        st.pyplot(fig)
+    with tab_gantt:
+        label = st.selectbox("Solution à afficher", table["algorithme"], format_func=nom)
+        st.pyplot(gantt(inst, results[label].sequence))
+        st.write("Séquence :", ", ".join(str(j + 1) for j in results[label].sequence))
     plt.close("all")
 
 
 CONCEPTS_HTML = """
 <style>
-:root{--text-secondary:#5b6270;--bg-neutral:#f2f3f6;--bg-accent:#dcecfb;--surface-2:#fff;--radius:8px}
+:root{--text-secondary:#5b6270;--bg-neutral:#f2f3f6;--bg-accent:#dcecfb;--surface-2:#fff;--radius:2px}
 body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#fff;color:#1d2330}
-button{font-size:13px;padding:5px 11px;border:1px solid #c5cad3;border-radius:8px;background:#fff;cursor:pointer}
+button{font-size:13px;padding:5px 11px;border:1px solid #c5cad3;border-radius:2px;background:#fff;cursor:pointer}
 .ts{font-size:12px;fill:#5b6270}
 </style>
 <div id="map"></div>
-<div id="def" aria-live="polite" style="background:var(--bg-neutral);border-radius:8px;padding:12px;margin:12px 0;min-height:56px;font-size:14px"></div>
+<div id="def" aria-live="polite" style="background:var(--bg-neutral);border-radius:2px;padding:12px;margin:12px 0;min-height:56px;font-size:14px"></div>
 <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
 <label for="s">Graine <input type="range" id="s" min="0" max="9" value="0"> <b id="so"></b></label>
 <label for="b">Budget <input type="range" id="b" min="1" max="200" value="10"> <b id="bo"></b></label>
@@ -330,24 +373,112 @@ $("s").oninput=$("b").oninput=run; run();
 """
 
 
+def _svg(h, corps):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 {h}" width="640" height="{h}" '
+            'font-family="sans-serif" font-size="14" text-anchor="middle">'
+            f'<rect width="640" height="{h}" fill="#ffffff"/>{corps}</svg>')
+
+
+def _boite(x, y, texte, l=140, fort=False):
+    fond, trait = ("#dcecfb", "#1f4e79") if fort else ("#f3f4f5", "#b9bfc8")
+    return (f'<rect x="{x - l / 2}" y="{y}" width="{l}" height="36" rx="3" fill="{fond}" stroke="{trait}"/>'
+            f'<text x="{x}" y="{y + 23}" fill="#1c2126">{texte}</text>')
+
+
+def _fleche(x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    d = (dx * dx + dy * dy) ** 0.5
+    ux, uy = dx / d, dy / d
+    bx, by = x2 - 8 * ux, y2 - 8 * uy
+    return (f'<line x1="{x1}" y1="{y1}" x2="{bx}" y2="{by}" stroke="#5b6270"/>'
+            f'<polygon points="{x2},{y2} {bx - 4 * uy},{by + 4 * ux} {bx + 4 * uy},{by - 4 * ux}" fill="#5b6270"/>')
+
+
+METHODES = {
+    "UCT": (
+        "UCT construit un arbre. Il revient souvent dans les branches qui donnent de bons "
+        "résultats, sans abandonner les autres.",
+        _svg(330,
+             _boite(320, 10, "Début") + _fleche(320, 46, 170, 80) + _fleche(320, 46, 320, 80)
+             + _fleche(320, 46, 470, 80) + _boite(170, 80, "J1") + _boite(320, 80, "J2", fort=True)
+             + _boite(470, 80, "J3") + _fleche(320, 116, 320, 150)
+             + _boite(320, 150, "J2, J3", fort=True) + _fleche(320, 186, 320, 230)
+             + _boite(320, 230, "J2, J3, J1 : 40", 180)
+             + '<g fill="#5b6270" text-anchor="start"><text x="480" y="173">2. Expansion</text>'
+               '<text x="400" y="213">3. Fin au hasard</text></g>'
+             + '<text x="550" y="60" fill="#5b6270">1. Sélection</text>'
+             + '<text x="320" y="305" fill="#1c2126">4. Le score remonte dans l’arbre, puis on recommence</text>'),
+    ),
+    "NMCS": (
+        "Avant chaque coup, NMCS essaie chaque job et complète la séquence. Il suit la meilleure "
+        "séquence mémorisée (la plus petite valeur). Au niveau 2, chaque essai est un NMCS de niveau 1.",
+        _svg(270,
+             _boite(320, 10, "Séquence vide", 160)
+             + "".join(_fleche(320, 46, x, 80) + _boite(x, 80, f"Essayer {j}") + _fleche(x, 116, x, 150)
+                       + _boite(x, 150, f"score {s}", fort=s == 40)
+                       for x, j, s in ((120, "J1", 46), (320, "J2", 40), (520, "J3", 44)))
+             + _fleche(320, 186, 320, 220) + _boite(320, 220, "Jouer J2, puis recommencer", 250, True)),
+    ),
+    "NRPA": (
+        "NRPA apprend une politique : des poids qui rendent certains choix plus probables. "
+        "Il renforce les choix de la meilleure séquence trouvée. Ces recherches sont imbriquées par niveaux.",
+        _svg(170,
+             _boite(100, 30, "Politique (poids)", 160, True) + _fleche(180, 48, 240, 48)
+             + _boite(320, 30, "Tirer une séquence", 160) + _fleche(400, 48, 460, 48)
+             + _boite(540, 30, "Garder le record", 160)
+             + '<polyline points="540,66 540,110 100,110 100,76" fill="none" stroke="#5b6270"/>'
+             + _fleche(100, 77, 100, 66)
+             + '<text x="320" y="135" fill="#1c2126">Renforcer les choix du record</text>'),
+    ),
+    "GNRPA": (
+        "GNRPA est un NRPA avec un biais : un job qui fait attendre les machines devient moins probable.",
+        _svg(220,
+             '<text x="160" y="25" fill="#1c2126">Job A : M2 attend</text>'
+             '<text x="480" y="25" fill="#1c2126">Job B : peu d’attente</text>'
+             '<g fill="#b9bfc8"><rect x="60" y="45" width="140" height="24"/>'
+             '<rect x="380" y="45" width="40" height="24"/></g>'
+             '<g fill="#f5c4b3"><rect x="60" y="75" width="140" height="24"/>'
+             '<rect x="380" y="75" width="40" height="24"/></g>'
+             '<g fill="#1f4e79"><rect x="200" y="75" width="60" height="24"/>'
+             '<rect x="420" y="75" width="130" height="24"/></g>'
+             '<g fill="#5b6270"><text x="40" y="62">M1</text><text x="40" y="92">M2</text>'
+             '<text x="360" y="62">M1</text><text x="360" y="92">M2</text></g>'
+             '<text x="130" y="92" fill="#1c2126">temps mort</text>'
+             + _boite(160, 120, "Moins probable", 170) + _boite(480, 120, "Plus probable", 170, True)
+             + '<text x="320" y="195" fill="#1c2126">score = poids appris − beta × temps mort / durée moyenne</text>'),
+    ),
+}
+
+
+def section_methodes():
+    st.header("Les méthodes Monte Carlo")
+    st.caption("Schémas simplifiés : les valeurs sont des exemples, pas des résultats.")
+    for onglet, (texte, dessin) in zip(st.tabs(list(METHODES)), METHODES.values()):
+        with onglet:
+            gauche, droite = st.columns([1, 2], gap="large")
+            gauche.write(texte)
+            droite.image(dessin)
+
+
 def page_apropos():
-    st.title("À propos du projet")
+    st.title("À propos")
     st.header("Position du problème")
     st.markdown("""
-Dans un atelier de type **Flow Shop**, des jobs passent tous par les mêmes machines,
+Dans un atelier de type Flow Shop, des jobs passent tous par les mêmes machines,
 dans le même ordre : M1, puis M2, etc. Chaque machine traite un seul job à la fois.
 Un mauvais ordre de passage crée des temps morts et allonge la production.
 
-**La question :** dans quel ordre lancer les jobs pour terminer le plus tôt possible
-(minimiser le **makespan**), ou pour limiter les retards (**tardiness totale**) ?
+La question : dans quel ordre lancer les jobs pour terminer le plus tôt possible
+(minimiser le makespan), ou pour limiter les retards (tardiness totale) ?
 
-**La difficulté :** avec 20 jobs, il existe déjà environ 2,4 × 10¹⁸ ordres possibles.
+La difficulté : avec 20 jobs, il existe déjà environ 2,4 × 10¹⁸ ordres possibles.
 On ne peut pas tous les tester, et dès 3 machines le problème du makespan est NP-difficile.
 
-**Notre approche :** voir la construction de l'ordre comme un jeu à un joueur, où chaque
+Notre approche : voir la construction de l'ordre comme un jeu à un joueur, où chaque
 coup ajoute un job, puis comparer des méthodes Monte Carlo (UCT, NMCS, NRPA, GNRPA) à
 des méthodes classiques (NEH, recuit simulé, Iterated Greedy) avec le même budget.
 """)
+    section_methodes()
     st.header("Les concepts en interactif")
     st.caption("Cliquez sur un concept, puis faites varier la graine et le budget. "
                "Démonstration sur un petit exemple (6 jobs, 3 machines) avec une recherche aléatoire.")
@@ -358,7 +489,7 @@ des méthodes classiques (NEH, recuit simulé, Iterated Greedy) avec le même bu
 
 
 st.navigation([
-    st.Page(page_resultats, title="Comparaison des algorithmes", icon="📊", default=True),
-    st.Page(page_simulation, title="Simulation de l'atelier", icon="🏭"),
-    st.Page(page_apropos, title="À propos", icon="ℹ️"),
-]).run()
+    st.Page(page_resultats, title="Comparaison", default=True),
+    st.Page(page_simulation, title="Simulation"),
+    st.Page(page_apropos, title="À propos"),
+], position="top").run()

@@ -4,10 +4,20 @@ Ordonnancement d'un flow shop de permutation (instances de Taillard) avec des
 méthodes de Monte Carlo Search, comparées à des méthodes classiques à budget égal.
 Deux objectifs : le makespan et la tardiness totale.
 
-Projet du cours « Recherche et Jeux de Monte Carlo » (Master AIDA, Dauphine Tunis).
+Projet du cours « Recherche et Jeux de Monte Carlo » (Tristan Cazenave),
+Université Paris-Dauphine, campus de Tunis, 2ème année IASD, 2026–2027.
+
+**Auteurs :** Arfaoui Dhia Eddine et Bellazreg Walid
+
+## Liens
+
+- **Application en ligne :** https://flow-shop-montecarlo-simulation-dhia-walid.streamlit.app/
+- **Code source :** https://github.com/dhia1128/flow_shop_Montecarlo_simulation
 
 ## Installation
 
+    git clone https://github.com/dhia1128/flow_shop_Montecarlo_simulation.git
+    cd flow_shop_Montecarlo_simulation
     pip install -r requirements.txt
     python -m pytest
 
@@ -61,11 +71,23 @@ Lecture :
 - Parmi les méthodes Monte Carlo, GNRPA niveau 3 a la meilleure moyenne, mais IG
   et SA restent meilleurs, et plus rapides.
 - La différence entre GNRPA et NRPA n'est pas significative (Wilcoxon apparié sur
-  7 instances, p ≈ 0,30). Le biais n'aide pas partout : sur ta021, GNRPA est
-  nettement moins bon que NRPA. Le réglage de beta reste à étudier.
+  7 instances, p ≈ 0,22 au niveau 2 et 0,30 au niveau 3). Le biais n'aide pas partout : sur ta021, GNRPA est
+  nettement moins bon que NRPA.
 - UCT et NMCS font en moyenne moins bien que NEH.
 
-Pour reproduire :
+### Influence de beta (GNRPA niveau 3)
+
+Même protocole ; beta = 0 correspond à NRPA. Données pour beta = 0,25, 0,5, 2 et 5
+dans `results/beta.csv` (beta = 0 et 1 dans `results/results.csv`).
+
+| beta | 0 | 0,25 | 0,5 | 1 | 2 | 5 |
+|---|---|---|---|---|---|---|
+| RPD moyen (%) | 2.15 | 2.03 | 1.83 | 1.80 | 1.82 | 3.23 |
+
+Le meilleur beta dépend de l'instance : sur ta021, augmenter beta dégrade le résultat,
+alors que sur ta003 il l'améliore.
+
+Pour reproduire le tableau principal :
 
     python -m experiments.run --instances ta001 ta002 ta003 ta011 ta021 ta031 ta041 --seeds 10 --budget 100000
 
@@ -84,5 +106,3 @@ Pour reproduire :
     results/           résultats et courbes
     app.py             interface Streamlit
     app_gantt.py       diagramme de Gantt
-
-

@@ -28,6 +28,11 @@ def nom(label):
     return NOMS.get(label, label)
 
 
+def description_instance(name):
+    n, m, _, best = TAILLARD[name]
+    return f"{name} : {n} jobs, {m} machines (meilleur connu {best})"
+
+
 SIM_HTML = """
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:10px;background:#fff;color:#1d2330}
@@ -161,8 +166,10 @@ def page_simulation():
     st.write("Chaque job passe par M1, puis M2, etc. L'ordre des jobs est le même sur toutes les machines.")
     last = st.session_state.get("last")
     names = list(TAILLARD)
-    name = st.selectbox("Instance", names, index=names.index(last[0].name) if last else 0)
+    name = st.selectbox("Instance", names, index=names.index(last[0].name) if last else 0,
+                        format_func=description_instance)
     inst = taillard(name)
+    st.caption(description_instance(name))
 
     orders = {}
     if last and last[0].name == name:
@@ -212,7 +219,8 @@ def page_resultats():
 
     with st.sidebar:
         st.subheader("Problème")
-        name = st.selectbox("Instance", list(TAILLARD))
+        name = st.selectbox("Instance", list(TAILLARD), format_func=description_instance)
+        st.caption(description_instance(name))
         objective = st.radio("Objectif", list(OBJECTIFS), format_func=OBJECTIFS.get, horizontal=True)
         st.subheader("Recherche")
         chosen = st.multiselect("Algorithmes", list(SOLVERS), ["neh", "uct", "nrpa", "gnrpa"], format_func=nom)
